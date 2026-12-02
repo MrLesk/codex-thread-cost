@@ -25,6 +25,6 @@ The binaries in `plugins/thread-cost/bin/` are built from `src/` with Go 1.27, `
 | windows/arm64 | Windows-ARM64 |
 | windows/amd64 | Windows-AMD64 |
 
-Name the executable `thread-cost`, or `thread-cost.exe` on Windows. Rebuild the binaries whenever runtime code or embedded rates change. Keep the remote branch at one root commit by amending and pushing with `--force-with-lease` after checking the expected remote tip.
+Name the executable `thread-cost`, or `thread-cost.exe` on Windows. Rebuild the binaries whenever runtime code or embedded rates change.
 
 Automated tests cover core pricing, usage accounting, and title behavior only.

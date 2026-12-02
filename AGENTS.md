@@ -7,5 +7,5 @@
 - Keep the README short and clear. Put technical details in docs/reference.md and contributor build instructions in CONTRIBUTING.md.
 - Tests cover core pricing, usage accounting, and user-visible title behavior only.
 - Rebuild all bundled binaries when runtime source or embedded rates change.
-- Keep remote main history at exactly one commit. Amend the root commit and push with --force-with-lease after checking the expected remote tip. Never overwrite unexpected remote changes.
+- Never overwrite unexpected remote changes.
 - Use clear, short English when communicating with Alex.
