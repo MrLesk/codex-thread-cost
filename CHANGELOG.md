@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3 — 2026-12-12
+
+- Show cost estimates for GPT-6.3 Astra chats on Standard, Fast, and Batch, including long-context requests.
+
 ## 0.4.2 — 2026-12-02
 
 - Restore price labels for chats using GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-5.6 Luna, GPT-5.5, and GPT-5.4.
