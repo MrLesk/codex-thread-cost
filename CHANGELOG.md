@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4 — 2026-12-12
+
+- Wait for the first usage record without showing a warning when a new chat starts.
+- Use the recorded speed for the first turn when Codex saves its initial settings after the turn starts but before the first usage record.
+
 ## 0.4.3 — 2026-12-12
 
 - Show cost estimates for GPT-6.3 Astra chats on Standard, Fast, and Batch, including long-context requests.

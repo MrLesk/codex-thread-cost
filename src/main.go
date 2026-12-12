@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-const version = "0.4.3"
+const version = "0.4.4"
 
 type Config struct {
 	Enabled     bool            `json:"enabled"`
@@ -372,6 +372,14 @@ func syncAncestors(client Metadata, id, path string, c Config, dry bool) (Result
 	return result, errors.Join(failures...)
 }
 func emit(v any) { _ = json.NewEncoder(os.Stdout).Encode(v) }
+
+func (r *Report) warnUnavailable(event, source string) bool {
+	if r == nil || r.Amount != nil {
+		return false
+	}
+	return !(event == "SessionStart" && source == "startup" && r.awaitingUsage)
+}
+
 func hook() {
 	var e struct {
 		Event     string `json:"hook_event_name"`
@@ -399,7 +407,7 @@ func hook() {
 		emit(map[string]string{"systemMessage": "Thread Cost: update skipped; " + err.Error()})
 		return
 	}
-	if result.Estimate != nil && result.Estimate.Amount == nil {
+	if result.Estimate.warnUnavailable(e.Event, e.Source) {
 		emit(map[string]string{"systemMessage": "Thread Cost: estimate unavailable; title unchanged."})
 		return
 	}

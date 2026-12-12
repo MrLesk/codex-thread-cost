@@ -5,6 +5,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -13,6 +14,8 @@ import (
 
 //go:embed rates.json
 var bundledRates []byte
+
+var errAwaitingUsage = errors.New("waiting for the first usage record")
 
 type Rate struct {
 	Input      json.Number            `json:"input"`
@@ -25,11 +28,12 @@ type Rate struct {
 	LongOutput *json.Number           `json:"long_output_multiplier"`
 }
 type Report struct {
-	Currency string            `json:"currency"`
-	Amount   *string           `json:"amount"`
-	Requests int               `json:"requests"`
-	Notes    []string          `json:"notes"`
-	ByModel  map[string]string `json:"by_model,omitempty"`
+	Currency      string            `json:"currency"`
+	Amount        *string           `json:"amount"`
+	Requests      int               `json:"requests"`
+	Notes         []string          `json:"notes"`
+	ByModel       map[string]string `json:"by_model,omitempty"`
+	awaitingUsage bool
 }
 type Tokens [4]int64
 
@@ -192,6 +196,7 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 	anchorCount := 0
 	identity, invalidLegacy, usedFallback := false, false, false
 	metadataOnly := true
+	beforeFirstUsage := true
 	for {
 		line, err := reader.ReadBytes('\n')
 		if err == io.EOF && len(line) == 0 {
@@ -276,6 +281,8 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 			if activeID != "" {
 				turns[activeID] = active
 			}
+		case row.Type == "event_msg" && (p.Type == "task_complete" || p.Type == "turn_aborted"):
+			beforeFirstUsage = false
 		case row.Type == "event_msg" && p.Type == "thread_settings_applied":
 			if p.ThreadID != id {
 				continue
@@ -286,6 +293,7 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 			if p.Settings.Provider != "" && p.Settings.Provider != "openai" {
 				return nil, nil, fmt.Errorf("unsupported provider")
 			}
+			firstSettings := pending.Tier == ""
 			pending.Model = p.Settings.Model
 			pending.Tier = "standard"
 			if p.Settings.Tier != nil {
@@ -300,6 +308,14 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 			if pending.Tier == "default" {
 				pending.Tier = "standard"
 			}
+			// Codex can write the initial settings just after the first turn
+			// context. Once usage exists, speed changes apply to later turns.
+			if firstSettings && hasActive && beforeFirstUsage {
+				active.Tier = pending.Tier
+				if activeID != "" {
+					turns[activeID] = active
+				}
+			}
 		case row.Type == "token_usage_record":
 			if p.ThreadID != id {
 				if scoped && len(modern) == 0 && p.ThreadID == parent {
@@ -311,6 +327,7 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 				}
 				continue
 			}
+			beforeFirstUsage = false
 			if p.ResponseID == "" {
 				return nil, nil, fmt.Errorf("usage has no response ID")
 			}
@@ -376,6 +393,7 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 			}
 			modern = append(modern, q)
 		case row.Type == "event_msg" && p.Type == "token_count" && p.Info != nil:
+			beforeFirstUsage = false
 			// Forks can copy legacy counters without ownership information.
 			// Only their own modern records can prove newly incurred usage.
 			if scoped {
@@ -477,6 +495,9 @@ func readUsage(path, id, fallback string) ([]Request, []string, error) {
 	if scoped && metadataOnly {
 		return nil, []string{"No recorded turns"}, nil
 	}
+	if beforeFirstUsage {
+		return nil, nil, errAwaitingUsage
+	}
 	if invalidLegacy || len(legacy) == 0 {
 		return nil, nil, fmt.Errorf("no complete per-request usage")
 	}
@@ -506,6 +527,7 @@ func estimate(path, id string, cfg Config) Report {
 	}
 	requests, notes, err := readUsage(path, id, cfg.DefaultTier)
 	if err != nil {
+		report.awaitingUsage = errors.Is(err, errAwaitingUsage)
 		return fail(err)
 	}
 	total := new(big.Rat)

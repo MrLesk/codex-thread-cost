@@ -6,7 +6,9 @@ The plugin ships self-contained executables for Windows, macOS, and Linux (x86-6
 
 It reads plain or Zstandard-compressed local usage records and uses Codex App Server to update the title. It first tries the running metadata server's proxy, then a short-lived local metadata server. It never starts a model turn.
 
-It handles `Stop`, `Interrupt`, `SessionStart`, and `SubagentStop` events. Session-start updates are limited to `startup` and `resume`; `compact` and `clear` are ignored. This refreshes recorded usage after a missed update, while keeping the title unchanged when an estimate is unavailable. Codex limits interruption hooks to three seconds. Updates use usage already written to the transcript; if time runs out or usage is incomplete, the previous price may remain until a later completed turn. Force-quitting the app or killing its process cannot reliably run a hook.
+It handles `Stop`, `Interrupt`, `SessionStart`, and `SubagentStop` events. Session-start updates run on `startup` and `resume` to recover missed updates. The plugin ignores `compact` and `clear`. Starting a new chat before its first usage record leaves the title unchanged without a warning.
+
+Codex limits interruption hooks to three seconds. Updates use usage already written to the transcript. If time runs out or usage is incomplete, the previous price may remain until a later completed turn. Force-quitting the app or killing its process cannot reliably run a hook.
 
 ## Settings
 
@@ -52,7 +54,9 @@ Add model rates through the settings file's `rates` object using the format in `
 
 The estimate includes recorded input, cached input, cache writes, and output. Reasoning tokens are already part of output. Long-context rules and recorded speed changes apply per request. Calculations and saved amounts retain exact precision; displayed prices round half up.
 
-The parser captures thread settings at the start of each turn. Changes during that turn apply to later turns. `priority` means Fast; an absent or null tier in a full snapshot means Standard. Before a matching snapshot exists, `default_tier` applies. Duplicate responses are not added twice, and cumulative totals must reconcile. Checked legacy token-count records are also supported. When newer records start at zero after an upgrade, a matching legacy checkpoint verifies the older usage to add. Overlapping records are counted once; ambiguous history leaves the title unchanged.
+The parser captures thread settings at the start of each turn. Codex can save the first settings after the first turn starts. The parser uses those settings for that turn if they arrive before the first usage record. Later changes apply to future turns. `priority` means Fast. An absent or null tier in a full snapshot means Standard. Without a matching snapshot, `default_tier` applies.
+
+Duplicate responses are counted once, and cumulative totals must reconcile. Checked legacy token-count records are also supported. When newer records start at zero after an upgrade, a matching legacy checkpoint verifies the older usage to add. Overlapping records are counted once. Ambiguous history leaves the title unchanged.
 
 Incomplete histories, unknown rates, invalid records, or failures leave the title unchanged. A previous displayed price can therefore be stale. Temporary side conversations without saved transcripts, internal/system agents, hosted tool fees, image tools, taxes, regional premiums, discounts, and subscription billing are excluded. Updating rates recomputes the estimate; this is not a historical billing ledger.
 

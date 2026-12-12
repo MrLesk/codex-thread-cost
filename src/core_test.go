@@ -284,6 +284,70 @@ func TestOldTitleState(t *testing.T) {
 	}
 }
 
+func TestStartupBeforeFirstUsage(t *testing.T) {
+	t.Setenv("THREAD_COST_HOME", t.TempDir())
+	client := &fakeMetadata{thread: Thread{Name: "Budget"}}
+	rows := base("priority")
+	result, err := syncWith(client, testID, transcript(t, rows), defaults(), false)
+	if err != nil || result.Estimate == nil || result.Estimate.Amount != nil {
+		t.Fatalf("expected a pending estimate, got %+v, %v", result, err)
+	}
+	if result.Estimate.warnUnavailable("SessionStart", "startup") || client.writes != 0 {
+		t.Fatal("startup warned or renamed a chat before the first usage record")
+	}
+	if !result.Estimate.warnUnavailable("Stop", "") ||
+		!result.Estimate.warnUnavailable("SessionStart", "resume") {
+		t.Fatal("missing usage went unnoticed after startup")
+	}
+
+	for _, row := range []map[string]any{
+		event("event_msg", map[string]any{"type": "task_complete"}),
+		record("r1", 1000, 2000),
+		legacy(2000, 1000),
+	} {
+		r := estimate(transcript(t, append(rows, row)), testID, defaults())
+		if !r.warnUnavailable("SessionStart", "startup") {
+			t.Fatalf("hid incomplete history at startup: %+v", r)
+		}
+	}
+	priced := transcript(t, append(rows, record("r1", 10000, 10000)))
+	result, err = syncWith(client, testID, priced, defaults(), false)
+	if err != nil || result.Title != "Budget [~$0.04]" || client.writes != 1 {
+		t.Fatalf("first request did not update the title: %+v, %v", result, err)
+	}
+}
+
+func TestFirstTurnSettingsAfterContext(t *testing.T) {
+	rows := []map[string]any{
+		base("")[0],
+		event("event_msg", map[string]any{"type": "task_started", "turn_id": "A"}),
+		event("turn_context", map[string]any{"turn_id": "A", "model": "gpt-6.3-astra"}),
+	}
+	settings := event("event_msg", map[string]any{
+		"type": "thread_settings_applied", "thread_id": testID,
+		"thread_settings": map[string]any{"model": "gpt-6.3-astra", "service_tier": "priority"},
+	})
+	first, second := record("r1", 1000, 1000), record("r2", 2000, 3000)
+	first["payload"].(map[string]any)["turn_id"] = "A"
+	second["payload"].(map[string]any)["turn_id"] = "A"
+	for _, tc := range []struct {
+		name string
+		tail []map[string]any
+		want string
+	}{
+		{"initial fast", []map[string]any{settings, first}, "0.016"},
+		{"legacy fast", []map[string]any{settings, legacy(1000, 1000)}, "0.016"},
+		{"already priced", []map[string]any{first, settings, second}, "0.024"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := estimate(transcript(t, append(rows, tc.tail...)), testID, defaults())
+			if r.Amount == nil || *r.Amount != tc.want {
+				t.Fatalf("got %+v, want %s", r, tc.want)
+			}
+		})
+	}
+}
+
 func TestTierChangesTakeEffectOnNextTurn(t *testing.T) {
 	for _, tc := range []struct{ before, after, want string }{
 		{"standard", "priority", "0.010"},

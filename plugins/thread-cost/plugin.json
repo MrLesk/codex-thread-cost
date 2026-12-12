@@ -1,6 +1,6 @@
 {
   "name": "thread-cost",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Show the estimated cost of a Codex chat in its title.",
   "license": "MIT",
   "extensions": {
