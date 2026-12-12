@@ -28,3 +28,12 @@ The binaries in `plugins/thread-cost/bin/` are built from `src/` with Go 1.27, `
 Name the executable `thread-cost`, or `thread-cost.exe` on Windows. Rebuild the binaries whenever runtime code or embedded rates change.
 
 Automated tests cover core pricing, usage accounting, and title behavior only.
+
+After rebuilding all six binaries, regenerate and verify the checksum manifest from `plugins/thread-cost/bin/` in a shell with GNU coreutils.
+
+```sh
+sha256sum */thread-cost */thread-cost.exe > SHA256SUMS
+sha256sum --check SHA256SUMS
+```
+
+Commit `SHA256SUMS` with the binaries.
