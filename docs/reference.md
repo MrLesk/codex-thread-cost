@@ -46,7 +46,7 @@ For an existing file, change only `position`. Use `suffix` to put the price last
 
 ## Accounting
 
-Rates are bundled from the 2026-12-02 API price snapshot. Supported models include `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.3-codex`, including dated variants. GPT-5.5 and GPT-5.4 cover Standard, Batch, and Flex. The GPT-6.2 Ultrafast rates use the promotion that runs through February 28, 2027 (Pacific time).
+Rates use the 2026-12-02 API price snapshot with GPT-6.3 Astra added on 2026-12-12. Supported models include `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.3-codex`, including dated variants. GPT-6.3 Astra supports Standard, Fast, and Batch. Its cache write rate assumes 30 minutes of retention. GPT-5.5 and GPT-5.4 cover Standard, Batch, and Flex. The GPT-6.2 Ultrafast rates use the promotion that runs through February 28, 2027 (Pacific time).
 
 Add model rates through the settings file's `rates` object using the format in `src/rates.json`.
 
@@ -56,7 +56,7 @@ The parser captures thread settings at the start of each turn. Changes during th
 
 Incomplete histories, unknown rates, invalid records, or failures leave the title unchanged. A previous displayed price can therefore be stale. Temporary side conversations without saved transcripts, internal/system agents, hosted tool fees, image tools, taxes, regional premiums, discounts, and subscription billing are excluded. Updating rates recomputes the estimate; this is not a historical billing ledger.
 
-OpenAI publishes the base rates and model-specific pricing rules. [API pricing](https://developers.openai.com/api/docs/pricing) · [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) · [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
+OpenAI publishes the base rates and model-specific pricing rules. [API pricing](https://developers.openai.com/api/docs/pricing) · [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) · [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) · [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
 
 ## Child chats
 

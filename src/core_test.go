@@ -35,6 +35,9 @@ func TestPrices(t *testing.T) {
 		{"long fast", "gpt-6.1-sol", "fast", "1.69", Tokens{300000, 100000, 10000, 1000}},
 		{"threshold", "gpt-6.1-sol", "standard", "0.554", Tokens{272000, 0, 0, 1000}},
 		{"dated model", "gpt-6.1-sol-2026-10-01", "standard", "0.00217", Tokens{1000, 200, 100, 50}},
+		{"6.3 Astra standard", "gpt-6.3-astra", "standard", "0.868", Tokens{100000, 20000, 10000, 5000}},
+		{"6.3 Astra long fast", "gpt-6.3-astra", "fast", "5.12", Tokens{300000, 200000, 50000, 10000}},
+		{"6.3 Astra batch", "gpt-6.3-astra", "batch", "0.434", Tokens{100000, 20000, 10000, 5000}},
 		{"6.2 Astra standard", "gpt-6.2-astra", "standard", "0.868", Tokens{100000, 20000, 10000, 5000}},
 		{"6.2 Astra Ultrafast promotion", "gpt-6.2-astra", "ultrafast", "2.604", Tokens{100000, 20000, 10000, 5000}},
 		{"6.2 Sol long fast", "gpt-6.2-sol", "fast", "1.28", Tokens{300000, 200000, 50000, 10000}},
@@ -51,7 +54,12 @@ func TestPrices(t *testing.T) {
 			}
 		})
 	}
-	for _, q := range []Request{{Model: "unknown", Tier: "standard"}, {Model: "gpt-6.1-sol", Tier: "ultrafast"}, {Model: "gpt-5.3-codex", Tier: "standard", Usage: Tokens{1, 0, 1, 0}}} {
+	for _, q := range []Request{
+		{Model: "unknown", Tier: "standard"},
+		{Model: "gpt-6.3-astra", Tier: "ultrafast"},
+		{Model: "gpt-6.1-sol", Tier: "ultrafast"},
+		{Model: "gpt-5.3-codex", Tier: "standard", Usage: Tokens{1, 0, 1, 0}},
+	} {
 		if _, err := requestCost(q, catalog); err == nil {
 			t.Fatal("unknown price accepted")
 		}
